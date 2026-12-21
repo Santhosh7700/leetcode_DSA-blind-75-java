@@ -1,37 +1,48 @@
-# LC 1143 — Longest Common Subsequence
+# LC 139 — Word Break
 
-**Pattern:** 2D Dynamic Programming (String Comparison Grid)  
+**Pattern:** 1D Dynamic Programming (Prefix Segmentation)  
 **Difficulty:** Medium  
 
 ---
 
 ### Core Idea
-Build a 2D grid where every cell `(i, j)` represents the length of the longest common subsequence between the **remaining suffix** of `text1` (starting at index `i`) and `text2` (starting at index `j`). Work backward from the bottom-right corner toward `(0, 0)`. If two characters match, add `1` to the diagonal neighbor (`mat[i + 1][j + 1]`). If they do not match, take the best result from skipping either one character in `text1` (down neighbor) or one character in `text2` (right neighbor).
+A string can be segmented into dictionary words up to index `i` if there is some earlier split point `j` where:
+1. The prefix **before** `j` can already be validly segmented (`dp[j]` is `true`), **and**
+2. The remaining substring from `j` to `i` exists inside the dictionary.
+
+Store the dictionary inside a `HashSet` for instant O(1) word lookups, and build a boolean `dp` array from left to right so you reuse already-solved prefix checks instead of repeating work.
 
 ---
 
 ### Step-by-Step Logic
-1. **Create a padded 2D grid:** Find the lengths `m` (of `text1`) and `n` (of `text2`), then create an integer matrix `mat` of size `(m + 1) × (n + 1)`. Java automatically fills the extra bottom row and rightmost column with `0`s, which act as the base case for when either string runs out of characters.
-2. **Fill the grid backward from bottom-right to top-left:** Start the outer loop `j` from `n - 1` down to `0` (right-to-left across `text2`) and the inner loop `i` from `m - 1` down to `0` (bottom-to-top across `text1`):
-   - **If the characters match (`text1.charAt(i) == text2.charAt(j)`):** You found a common character! Add `1` to the already-solved result for the remaining substrings after both characters (`mat[i + 1][j + 1]`), and store it in `mat[i][j]`.
-   - **If the characters do NOT match:** You cannot keep both at the same time. Look at the two choices—skipping the current character of `text1` (`mat[i + 1][j]`) or skipping the current character of `text2` (`mat[i][j + 1]`)—and store whichever value is larger in `mat[i][j]`.
-3. **Return the final answer:** Once both loops finish, the top-left cell `mat[0][0]` holds the longest common subsequence length for the full strings—return `mat[0][0]`.
+1. **Create the DP array and fast dictionary lookup:**
+   - Make a boolean array `dp` of size `s.length() + 1`, where `dp[i]` means the prefix of length `i` (characters `0` up to `i - 1`) can be cleanly split into dictionary words.
+   - Convert `wordDict` into a `HashSet` (`ws`) so checking whether a substring is a valid word takes constant time instead of scanning the entire list every time.
+2. **Set the base case:** Mark `dp[0] = true`, representing an empty prefix (always valid and acts as the anchor when the very first word starts at index `0`).
+3. **Check every prefix length from `1` up to the full string length:**
+   - For each ending position `i`, loop a split point `j` **backward** from `i - 1` down to `0`.
+   - At each split point `j`, check two conditions together:
+     - **Is the left part valid?** (`dp[j]` is `true`)
+     - **Is the right piece a dictionary word?** (`ws.contains(s.substring(j, i))`)
+   - **If BOTH are true:** Mark `dp[i] = true` and immediately `break` out of the inner loop—finding just one valid split is enough to confirm prefix `i` works.
+4. **Return the final answer:** Once the outer loop finishes, return `dp[s.length()]`, which tells you whether the entire string can be segmented.
 
 ---
 
 ### Quick Dry Run
-**Input:** `text1 = "abcde"`, `text2 = "ace"` (`m = 5`, `n = 3`)
-- Base row (`i = 5`) and base column (`j = 3`) are all `0`s.
-- **Working backward:**
-  - `text1[4] ('e') == text2[2] ('e')` → `mat[4][2] = 1 + mat[5][3] = 1`.
-  - `text1[2] ('c') == text2[1] ('c')` → `mat[2][1] = 1 + mat[3][2] = 1 + 1 = 2`.
-  - `text1[0] ('a') == text2[0] ('a')` → `mat[0][0] = 1 + mat[1][1] = 1 + 2 = 3`.
-  - All non-matching cells simply carry forward the maximum value from their down or right neighbor.
-- **Final Output:** `mat[0][0] = 3` (subsequence `"ace"`)
+**Input:** `s = "leetcode"`, `wordDict = ["leet", "code"]`
+- **Start:** `dp = [true, false, false, false, false, false, false, false, false]`.
+- **`i = 1, 2, 3`:** No prefix matches `"leet"` or `"code"` — `dp[1..3]` stay `false`.
+- **`i = 4` (`"leet"`):**
+  - `j = 0`: `dp[0]` is `true` AND `s.substring(0, 4)` (`"leet"`) is in `ws` → mark `dp[4] = true` and break.
+- **`i = 5, 6, 7`:** No valid split produces a dictionary word — `dp[5..7]` stay `false`.
+- **`i = 8` (`"leetcode"`):**
+  - `j = 4`: `dp[4]` is `true` AND `s.substring(4, 8)` (`"code"`) is in `ws` → mark `dp[8] = true` and break.
+- **Final Output:** `dp[8]` = **`true`**
 
 ---
 
 ### Cheat Sheet Notes
-- **Time Complexity:** O(m × n) — fills every cell in the `m × n` grid exactly once.
-- **Space Complexity:** O(m × n) — stores the 2D matrix of size `(m + 1) × (n + 1)`.
-- **Key Trap:** Do not forget the extra `+ 1` row and column when allocating `mat = new int[m + 1][n + 1]`. Without that padding of `0`s, checking `mat[i + 1][j + 1]`, `mat[i + 1][j]`, or `mat[i][j + 1]` on the last row or column will throw an `ArrayIndexOutOfBoundsException`.
+- **Time Complexity:** O(n²) — nested loops over `i` and `j`, with substring slicing (O(n) inside `substring` makes worst-case O(n³) overall depending on string length).
+- **Space Complexity:** O(n + k) — boolean `dp` array of size `n + 1`, plus the `HashSet` holding `k` dictionary characters.
+- **Key Trap:** Checking `dp[j]` **before** calling `ws.contains(s.substring(j, i))` is a huge performance win—Java's short-circuit `&&` skips slicing and hashing substrings whenever the prefix before `j` isn't even valid. Also remember `substring(j, i)` is inclusive of `j` and exclusive of `i`, which is why the `dp` array needs size `s.length() + 1`.
