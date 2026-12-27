@@ -26,7 +26,7 @@ You can finish all courses if and only if the prerequisite relationships contain
 
 ### Detailed Dry Run
 
-#### Example 1 — No Cycle (Returns `true`)
+#### Example 1 — No Cycle/Loop (Returns `true`)
 **Input:** `numCourses = 4`, `prerequisites = [[1, 0], [2, 1], [3, 2]]`
 *(Meaning: `0 → 1 → 2 → 3`)*
 
@@ -49,7 +49,7 @@ You can finish all courses if and only if the prerequisite relationships contain
 - **Loop `i = 1, 2, 3`:** All have `cg.get(i) == null`, so each immediately returns `true`.
 - **Final Output:** **`true`**
 
-#### Example 2 — Cycle Detected (Returns `false`)
+#### Example 2 — Cycle/Loop Detected (Returns `false`)
 **Input:** `numCourses = 2`, `prerequisites = [[1, 0], [0, 1]]`
 *(Meaning: `0 ↔ 1`)*
 
